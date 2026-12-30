@@ -1,8 +1,7 @@
 import ky, { type KyInstance } from "ky";
 
-/** ska-web 站点根 URL（不含 /api/v1）。公开 API 目前部署在 ska-web `dev` 预览。 */
-export const DEFAULT_SKA_WEB_BASE_URL =
-  "https://ska-web-git-dev-sakuraofficials-projects.vercel.app";
+/** ska-web 站点根 URL（不含 /api/v1）。默认使用生产站点。 */
+export const DEFAULT_SKA_WEB_BASE_URL = "https://www.sakura-io.com";
 
 export const SKA_WEB_API_PREFIX = "/api/v1";
 
@@ -17,7 +16,18 @@ export function resolveSkaWebBaseUrl(raw?: string): string {
 
 // ── Public API v1 形状（docs/public-api.md）────────────────────────
 
-export type ContentKind = "article" | "note";
+export type ContentKind = string;
+
+/** `GET /api/v1/categories` 返回的启用分类 */
+export interface ApiCategory {
+  slug: string;
+  key: string;
+  name: string;
+  singularName: string;
+  description?: string;
+  layout?: "article" | "note" | string;
+  sortOrder?: number;
+}
 
 export interface ApiErrorBody {
   error: {
@@ -198,6 +208,10 @@ export function createSkaWebClient(baseUrl = resolveSkaWebBaseUrl()) {
           .replaceAll("{slug}", encodeURIComponent(slug)),
       ),
     getProfile: () => getJson<Profile>(origin, `${api}/profile`),
+    getCategories: () =>
+      getJson<{ items: ApiCategory[] }>(origin, `${api}/categories`).then(
+        (body) => body.items ?? [],
+      ),
   };
 }
 

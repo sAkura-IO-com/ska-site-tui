@@ -10,12 +10,14 @@ import { CONTENT_CATEGORIES } from "./categories";
  */
 export const queryPostsTool = tool({
   description:
-    "查询 ska 博客的全部文章与笔记列表。返回每篇的 category、name（slug）和 title；查看详情时用 queryPostByName 并传入对应 name。",
+    "查询 ska 博客全部启用分类的内容列表（文章、笔记、游记等，分类以接口返回为准）。返回每篇的 category（分类 id）、name（slug）和 title；查看详情时用 queryPostByName 并传入对应 name。",
   inputSchema: z.object({}),
   execute: async () => {
     try {
       const adapter = getAdapter("master");
-      const categories = adapter.categories ?? CONTENT_CATEGORIES;
+      const categories = adapter.loadCategories
+        ? await adapter.loadCategories()
+        : adapter.categories ?? CONTENT_CATEGORIES;
       const groups = [];
       for (const cat of categories) {
         const result = await adapter.queryPosts({
@@ -117,15 +119,17 @@ export const queryPostsTool = tool({
  */
 export const queryPostByNameTool = tool({
   description:
-    "根据 slug（如 hello-world）查询文章或笔记的完整信息。不是标题！请先用 queryPosts 拿到 name，可选传入 category（posts / notes）。",
+    "根据 slug（如 hello-world）查询任意分类内容的完整信息（文章、笔记、游记等）。不是标题！请先用 queryPosts 拿到 name，可选传入 category（分类 id，如 posts / notes / travels）。",
   inputSchema: z.object({
-    name: z.string().describe("文章或笔记的 slug，例如 hello-world，绝对不是标题"),
-    category: z.string().optional().describe("可选分类 id，如 posts 或 notes"),
+    name: z.string().describe("内容 slug，例如 hello-world，绝对不是标题"),
+    category: z.string().optional().describe("可选分类 id，如 posts / notes / travels"),
   }),
   execute: async (params) => {
     try {
       const adapter = getAdapter("master");
-      const categories = adapter.categories ?? CONTENT_CATEGORIES;
+      const categories = adapter.loadCategories
+        ? await adapter.loadCategories()
+        : adapter.categories ?? CONTENT_CATEGORIES;
       const order = params.category
         ? [
             ...categories.filter((c) => c.id === params.category),

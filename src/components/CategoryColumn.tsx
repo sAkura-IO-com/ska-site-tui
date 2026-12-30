@@ -7,7 +7,7 @@ import { useFocusGroup, useFocusManager } from "../context/FocusContext";
 import { useDialog } from "../ui/dialog";
 import { usePostContext } from "../context/PostContext";
 import {
-  CONTENT_CATEGORIES,
+  contentCategories,
   contentCategoryIndex,
 } from "../api/categories";
 
@@ -29,7 +29,7 @@ export function CategoryColumn() {
     setShowPost,
   } = usePostContext();
 
-  const cats = () => CONTENT_CATEGORIES;
+  const cats = () => contentCategories();
 
   createEffect(() => {
     _setFocusedIndex("category", contentCategoryIndex(currentCategory()));

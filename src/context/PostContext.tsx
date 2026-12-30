@@ -1,7 +1,16 @@
 /** @jsxImportSource @opentui/solid */
-import { createContext, useContext, createSignal, type JSX } from "solid-js";
+import {
+  createContext,
+  useContext,
+  createSignal,
+  createEffect,
+  type JSX,
+} from "solid-js";
 import type { ListedPostVo } from "../api/types";
-import { DEFAULT_CONTENT_CATEGORY_ID } from "../api/categories";
+import {
+  contentCategories,
+  DEFAULT_CONTENT_CATEGORY_ID,
+} from "../api/categories";
 
 interface PostContextValue {
   currentSource: () => string;
@@ -20,6 +29,15 @@ export function PostProvider(props: { children: JSX.Element }) {
     DEFAULT_CONTENT_CATEGORY_ID,
   );
   const [showPost, setShowPost] = createSignal<ListedPostVo | null>(null);
+
+  // 分类列表从 ska-web 更新后，若当前分类已不存在则回到第一个分类
+  createEffect(() => {
+    const list = contentCategories();
+    if (list.length === 0) return;
+    if (!list.some((cat) => cat.id === currentCategory())) {
+      setCurrentCategory(list[0]!.id);
+    }
+  });
 
   return (
     <PostContext.Provider

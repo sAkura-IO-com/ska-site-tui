@@ -68,7 +68,7 @@ ssh -p 2222 user@your-server
 
 ## 支持二次开发
 
-主站内容走 ska-web Public API v1，映射到 TUI 原有的文章/笔记视图模型。侧栏「友链」仍可通过硬编码 RSS adapter 接入其它博客源。
+主站内容走 ska-web Public API v1，映射到 TUI 原有的文章/笔记视图模型。分类栏启动后从 `GET /api/v1/categories` 拉取全部启用分类（文章、笔记、游记……），列表与详情走 `/api/v1/content/{type}`；接口不可用时退回内置的文章/笔记两个分类。侧栏「友链」仍可通过硬编码 RSS adapter 接入其它博客源。
 
 ## License
 
@@ -93,7 +93,7 @@ services:
       - ./.data:/app/.data
     environment:
       - PORT=2222
-      - SKA_WEB_BASE_URL=https://ska-web-git-dev-sakuraofficials-projects.vercel.app
+      - SKA_WEB_BASE_URL=https://www.sakura-io.com
       - AI_BASE_URL=https://xxxx/v1   # 或任何 OpenAI 兼容 API
       - AI_API_KEY=xxxxx
       - AI_MODEL=xxx

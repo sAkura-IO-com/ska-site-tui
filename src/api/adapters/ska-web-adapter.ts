@@ -10,7 +10,8 @@ import {
   type SkaWebResource,
 } from "../ska-web";
 import {
-  CONTENT_CATEGORIES,
+  applyApiCategories,
+  contentCategories,
   getContentCategory,
   type ContentCategory,
 } from "../categories";
@@ -236,17 +237,49 @@ export function createSkaWebAdapter(
   config: SkaWebAdapterConfig,
 ): BlogAdapter {
   const client = clientFor(config.baseUrl);
-  const categories = isContentResource(config.resource)
-    ? CONTENT_CATEGORIES
-    : undefined;
+  const hasContentCategories = isContentResource(config.resource);
+  let categoriesLoaded = false;
+  let categoriesPromise: Promise<void> | null = null;
+
+  /** 首次使用时从 ska-web `/api/v1/categories` 拉取启用分类；失败则沿用内置分类。 */
+  function ensureCategories(): Promise<void> {
+    if (!hasContentCategories || categoriesLoaded) return Promise.resolve();
+    if (!categoriesPromise) {
+      categoriesPromise = client
+        .getCategories()
+        .then((items) => {
+          if (items.length === 0) return;
+          applyApiCategories(items);
+          categoriesLoaded = true;
+        })
+        .catch((err) => {
+          console.warn(
+            `[ska-web] 读取分类失败，沿用内置分类:`,
+            err instanceof Error ? err.message : err,
+          );
+        })
+        .finally(() => {
+          categoriesPromise = null;
+        });
+    }
+    return categoriesPromise;
+  }
 
   return {
     id,
     name,
     type: "ska-web",
-    categories,
+    get categories() {
+      return hasContentCategories ? contentCategories() : undefined;
+    },
+    async loadCategories() {
+      if (!hasContentCategories) return [];
+      await ensureCategories();
+      return contentCategories();
+    },
     async queryPosts(params: QueryPostsParams = {}): Promise<types.ListedPostVoList> {
-      const category = categories
+      await ensureCategories();
+      const category = hasContentCategories
         ? getContentCategory(params.category)
         : undefined;
       const cacheKey = `${id}:${category?.id ?? config.resource}`;
@@ -278,7 +311,8 @@ export function createSkaWebAdapter(
       name: string,
       params: QueryPostParams = {},
     ): Promise<types.PostVo> {
-      if (categories) {
+      if (hasContentCategories) {
+        await ensureCategories();
         const category = getContentCategory(params.category);
         const detail = await client.getByPath(category.detailPath, name);
         const profileName = await client.getProfile().then(
